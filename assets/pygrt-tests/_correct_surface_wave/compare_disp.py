@@ -11,9 +11,9 @@ tol = 0.01
 errLst = []
 
 with netcdf_file(ncpath1, mmap=False) as f1, netcdf_file(ncpath2, mmap=False) as f2:
-    # compare keys
-    keys1 = set(f1.variables.keys())
-    keys2 = set(f2.variables.keys())
+    # ciref 是可选的 GRT 参考层索引，不参与相速度结果验证
+    keys1 = set(f1.variables.keys()) - {"ciref"}
+    keys2 = set(f2.variables.keys()) - {"ciref"}
 
     if keys1 != keys2:
         raise ValueError(f"Different keys in {ncpath1} and {ncpath2}")
