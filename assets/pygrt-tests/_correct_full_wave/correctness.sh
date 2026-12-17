@@ -10,11 +10,11 @@ rm -rf syn_*
 # greenfn
 # 波数积分相关参数进行固定，这里验证结果更多的是为了核对 GRT 矩阵方面有没有计算错误
 # 当然至少要保证积分收敛
-grt greenfn -M../milrow  -D2/3 -N600/0.02 -R10    -e -OGRN_milrow -s -Cn -K+k20+s2+f
-grt greenfn -M../killari -D3/0 -N300/0.01 -R3     -e -OGRN_killari -s -Cn -K+k20+s1.15+f
-grt greenfn -M../thin1   -D0.015/0 -N700/0.02 -R1 -e -OGRN_thin1 -s -Cn -K+k300+s2+f
+grt greenfn -M../milrow  -D2/3 -N600/0.02 -R10    -H+l0+h0 -e -OGRN_milrow -s -Cn -K+k20+s2+f
+grt greenfn -M../killari -D3/0 -N300/0.01 -R3     -H+l0+h0 -e -OGRN_killari -s -Cn -K+k20+s1.15+f
+grt greenfn -M../thin1   -D0.015/0 -N700/0.02 -R1 -H+l0+h0 -e -OGRN_thin1 -s -Cn -K+k300+s2+f
 # liquid model
-grt greenfn -M../seafloor -D5/1.1 -N500/0.4 -R100 -e -OGRN_seafloor -s -Cn -K+k20+s1.15+f
+grt greenfn -M../seafloor -D5/1.1 -N500/0.4 -R100 -H+l0+h0 -e -OGRN_seafloor -s -Cn -K+k20+s1.15+f
 
 python ../compare_sac.py  "GRN_milrow/milrow_2_3_10/*"  "_Ref/milrow_2_3_10/*"
 python ../compare_sac.py  "GRN_killari/killari_3_0_3/*"  "_Ref/killari_3_0_3/*"
