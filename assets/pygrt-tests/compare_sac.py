@@ -1,45 +1,36 @@
-""" Compare sac files """
+"""比较 SAC 波形，第二组文件为参考解"""
 
 import sys
-import numpy as np
+
 from obspy import read
 
-sacpath1 = sys.argv[1]
-sacpath2 = sys.argv[2]
+from compare_nc import compare_fields
 
-st1 = read(sacpath1)
-st2 = read(sacpath2)
 
-tol = 0.05
-errLst = []
+def read_channels(pattern):
+    channels = {}
+    for trace in read(pattern, format="SAC"):
+        name = trace.stats.channel
+        if name in channels:
+            raise ValueError(f"{pattern} duplicate channel {name!r}")
+        channels[name] = trace
+    return channels
 
-for tr1 in st1:
-    ch = tr1.stats.channel
-    tr2 = st2.select(channel=ch)[0]
 
-    if tr1.stats.delta != tr2.stats.delta:
-        raise ValueError(f"Different delta in {tr1} and {tr2} from {sacpath1} and {sacpath2}!")
-    if tr1.stats.npts != tr2.stats.npts:
-        raise ValueError(f"Different npts in {tr1} and {tr2} from {sacpath1} and {sacpath2}!")
+def waveforms(pattern, ref_pattern):
+    actual = read_channels(pattern)
+    reference = read_channels(ref_pattern)
+    if actual.keys() != reference.keys():
+        raise ValueError(f"{pattern} different channels: {actual.keys() ^ reference.keys()}")
 
-    data1 = tr1.data.copy()
-    data2 = tr2.data.copy()
+    for name, ref in reference.items():
+        trace = actual[name]
+        for key in ("npts", "delta", "starttime"):
+            if trace.stats[key] != ref.stats[key]:
+                raise ValueError(f"{pattern} [{name}] different {key}: {trace.stats[key]} vs {ref.stats[key]}")
+        yield name, trace.data, ref.data
 
-    # All zeros
-    if np.all(data1==0.0) and np.all(data2==0.0):
-        errLst.append(0.0)
-        continue
 
-    err = np.sum(np.abs(data2 - data1))/np.mean(np.abs(data1))
-    errLst.append(err)
-    if np.any(err > tol):
-        print(f"Error({err}) > {tol} in {tr1} and {tr2} from {sacpath1} and {sacpath2}!!")
-
-errLst = np.array(errLst)
-
-print('-'*100)
-print(sacpath1, sacpath2)
-print(errLst)
-print('-'*100)
-if np.any(errLst > tol):
-    raise ValueError(f"Error!!")
+if __name__ == "__main__":
+    pattern, ref_pattern = sys.argv[1:]
+    compare_fields(pattern, waveforms(pattern, ref_pattern))

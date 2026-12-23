@@ -1,44 +1,33 @@
-""" Compare two nc files """
+"""逐根比较频散结果，第二个文件为参考解"""
 
 import sys
+
 import numpy as np
 from scipy.io import netcdf_file
 
-ncpath1 = sys.argv[1]
-ncpath2 = sys.argv[2]
 
-tol = 0.01
-errLst = []
+path, ref_path = sys.argv[1:]
+with netcdf_file(path, mmap=False) as actual, netcdf_file(ref_path, mmap=False) as reference:
+    # ciref 为可选的参考层索引，不影响相速度比较
+    keys = set(actual.variables) - {"ciref"}
+    ref_keys = set(reference.variables) - {"ciref"}
+    if keys != ref_keys or actual.dimensions != reference.dimensions:
+        raise ValueError(f"{path} different variables or dimensions from {ref_path}")
 
-with netcdf_file(ncpath1, mmap=False) as f1, netcdf_file(ncpath2, mmap=False) as f2:
-    # ciref 是可选的 GRT 参考层索引，不参与相速度结果验证
-    keys1 = set(f1.variables.keys()) - {"ciref"}
-    keys2 = set(f2.variables.keys()) - {"ciref"}
+    for name in sorted(ref_keys):
+        var = actual.variables[name]
+        ref = reference.variables[name]
+        if var.dimensions != ref.dimensions or var.shape != ref.shape:
+            raise ValueError(f"{path} [{name}] different axes or shape")
+        if not np.isfinite(var[:]).all() or not np.isfinite(ref[:]).all():
+            raise ValueError(f"{path} [{name}] non-finite data")
 
-    if keys1 != keys2:
-        raise ValueError(f"Different keys in {ncpath1} and {ncpath2}")
+        if name in ("mode", "cnum"):
+            np.testing.assert_array_equal(var[:], ref[:], err_msg=f"{path} [{name}]")
+        elif name == "c":
+            # 各频率的根数已由 cnum 单独检查，逐根限差以免局部偏差被其他根稀释
+            np.testing.assert_allclose(var[:], ref[:], rtol=1e-6, atol=0, err_msg=f"{path} [c]")
+        else:
+            np.testing.assert_allclose(var[:], ref[:], rtol=1e-12, atol=1e-12, err_msg=f"{path} [{name}]")
 
-    if f1.dimensions['freq'] != f2.dimensions['freq']:
-        raise ValueError(f"freq not equal.")
-
-    if f1.dimensions['mode'] != f2.dimensions['mode']:
-        raise ValueError(f"mode not equal.")
-
-    # same number of roots
-    if np.any(f1.variables['cnum'][:] != f2.variables['cnum'][:]):
-        raise ValueError("root-missing!")
-
-    # compare dispersion
-    err = np.sum(np.abs(f1.variables['c'][:] - f2.variables['c'][:])) / np.mean(np.abs(f1.variables['c'][:]))
-    errLst.append(err)
-    if err > tol:
-        print(f"Error({err}) > {tol} from dispersion in {ncpath1} and {ncpath2}")
-
-errLst = np.array(errLst)
-
-print('-'*100)
-print(ncpath1, ncpath2)
-print(errLst)
-print('-'*100)
-if np.any(errLst > tol):
-    raise ValueError(f"Error!!")
+    print(f"{path} ({len(actual.variables['c'][:])} roots) OK")
