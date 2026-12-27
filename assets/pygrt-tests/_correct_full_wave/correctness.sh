@@ -25,7 +25,7 @@ grt syn -GGRN_milrow/milrow_2_3_10 -A22 -S1e20 -Dt/0.2/0/0.2 -e -Osyn_ex
 grt syn -GGRN_milrow/milrow_2_3_10 -A22 -S1e20 -F2/-1/4 -Dt/0.1/0.2/0.3 -e -Osyn_sf
 grt syn -GGRN_milrow/milrow_2_3_10 -A22 -S1e20 -M77/88/111 -Dp/0.6 -e -Osyn_dc
 grt syn -GGRN_milrow/milrow_2_3_10 -A22 -S1e20 -M77/88 -Dp/0.6 -e -Osyn_ts
-grt syn -GGRN_milrow/milrow_2_3_10 -A22 -S1e20 -T1/-2/-5/0.5/3/1.2 -Dr/3 -e -Osyn_mt
+grt syn -GGRN_milrow/milrow_2_3_10 -A22 -S1e20 -T1/-2/-5/0.5/3/1.2 -Dp/0.6 -e -Osyn_mt
 
 # also check the time functions
 python ../compare_sac.py  "syn_ex/*"  "_Ref/syn_ex/*"
@@ -35,7 +35,7 @@ python ../compare_sac.py  "syn_ts/*"  "_Ref/syn_ts/*"
 python ../compare_sac.py  "syn_mt/*"  "_Ref/syn_mt/*"
 
 # rotate to ZNE
-grt syn -GGRN_milrow/milrow_2_3_10 -A22 -S1e20 -T1/-2/-5/0.5/3/1.2 -Dr/3 -e -N -Osyn_mt_ZNE
+grt syn -GGRN_milrow/milrow_2_3_10 -A22 -S1e20 -T1/-2/-5/0.5/3/1.2 -Dp/0.6 -e -N -Osyn_mt_ZNE
 
 python ../compare_sac.py  "syn_mt_ZNE/*"  "_Ref/syn_mt_ZNE/*"
 
